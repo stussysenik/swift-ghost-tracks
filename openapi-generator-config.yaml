@@ -1,0 +1,6 @@
+# Config for apple/swift-openapi-generator.
+# Regenerate with: make generate-api  (or scripts/generate-api.sh)
+generate:
+  - types
+  - client
+accessModifier: internal
