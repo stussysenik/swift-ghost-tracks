@@ -28,25 +28,29 @@ struct AppView: View {
                         .font(.footnote)
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                 }
 
                 Button {
                     store.send(.generateTapped)
                 } label: {
-                    Group {
-                        if store.isWorking {
-                            ProgressView().tint(.white)
-                        } else {
-                            Text("Generate Route").bold()
-                        }
+                    ZStack {
+                        // Cross-fade label and spinner in place so the button
+                        // never resizes when work starts.
+                        Text("Generate Route")
+                            .opacity(store.isWorking ? 0 : 1)
+                        ProgressView()
+                            .tint(.white)
+                            .opacity(store.isWorking ? 1 : 0)
                     }
-                    .frame(maxWidth: .infinity)
+                    .animation(.power2Out(0.25), value: store.isWorking)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(GenerateButtonStyle(isWorking: store.isWorking))
                 .disabled(!store.canGenerate)
+                .sensoryFeedback(.impact(weight: .light), trigger: store.isWorking)
             }
             .padding()
+            .animation(.power2Out(0.3), value: store.errorMessage)
             .navigationTitle("Ghost Tracks")
             .sheet(item: $store.scope(state: \.results, action: \.results)) { resultsStore in
                 ResultsView(store: resultsStore)

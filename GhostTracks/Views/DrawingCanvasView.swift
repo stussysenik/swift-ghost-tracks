@@ -6,11 +6,23 @@ struct DrawingCanvasView: View {
 
     var body: some View {
         Canvas { context, _ in
-            for stroke in store.strokes {
-                stroke.path.map { context.stroke($0, with: .color(.accentColor), style: lineStyle) }
+            // A soft glow gives the strokes their "ghost track" luminance. The
+            // filter is applied once to a sub-layer so every stroke composites
+            // through a single GPU blur pass rather than blurring per stroke.
+            context.drawLayer { layer in
+                layer.addFilter(.shadow(color: .accentColor.opacity(0.45), radius: 6))
+                for stroke in store.strokes {
+                    stroke.path.map { layer.stroke($0, with: .color(.accentColor), style: lineStyle) }
+                }
+                store.currentStroke.path.map {
+                    layer.stroke($0, with: .color(.accentColor), style: lineStyle)
+                }
             }
-            store.currentStroke.path.map {
-                context.stroke($0, with: .color(.accentColor), style: lineStyle)
+
+            // A bright pen-tip at the live stroke's leading edge.
+            if let tip = store.currentStroke.last {
+                let dot = CGRect(x: tip.x - 4, y: tip.y - 4, width: 8, height: 8)
+                context.fill(Path(ellipseIn: dot), with: .color(.accentColor))
             }
         }
         .background(Color(.secondarySystemBackground))
